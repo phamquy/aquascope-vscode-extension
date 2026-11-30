@@ -2,6 +2,7 @@
 // command's result, the panel's reports and the output channel, one test per automated criterion (AC8).
 import * as assert from 'assert';
 import { readFileSync } from 'fs';
+import * as path from 'path';
 import * as vscode from 'vscode';
 import type { MValue } from '../../analysis/bindings/MValue';
 import type { StackHeapResult } from '../../analysis/types';
@@ -133,6 +134,61 @@ suite('feature 007 acceptance criteria, end to end', function () {
     const report = await drawn();
     assert.deepStrictEqual([report.steps, report.markers, report.failed], [4, 4, 1]);
     assert.match(report.notes[0] ?? '', /used after the memory it points to was freed/);
+  });
+
+  // Feature 013: the diagrams beside the code in a panel at least as wide as the stylesheet's threshold, and
+  // under it in a narrower one. The panel's width follows the test window, so each report is checked against
+  // the layout its own width calls for, and the panel is then maximised to see the other width.
+  test('feature 013 AC1 and AC4: the diagrams are beside the code in a wide panel and under it in a narrow one, without a new run', async function () {
+    const css = readFileSync(path.join(__dirname, '..', '..', '..', 'media', 'panel.css'), 'utf8');
+    const threshold = Number(/@media \(min-width: (\d+)px\)/.exec(css)?.[1]);
+    assert.ok(threshold > 0, 'the stylesheet names the width');
+    const layout = (report: Extract<PanelReport, { type: 'trace' }>): 'beside' | 'under' => {
+      const { codeBox: code, diagramsBox: diagrams, width } = report;
+      assert.ok(code && diagrams, JSON.stringify(report));
+      const beside = diagrams.left >= code.right - 1 && diagrams.top < code.bottom;
+      const under = diagrams.top >= code.bottom - 1;
+      assert.ok(beside !== under, JSON.stringify({ code, diagrams }));
+      assert.strictEqual(beside ? 'beside' : 'under', width >= threshold ? 'beside' : 'under', `at ${width}px, threshold ${threshold}px`);
+      if (beside) assert.ok(code.right - code.left <= width / 2 + 1, 'the code takes at most half the panel');
+      return beside ? 'beside' : 'under';
+    };
+
+    await open('01_move_string.rs');
+    traced(await run());
+    const first = await drawn();
+    if (first.width === 0) {
+      console.warn('    the test window is hidden, so the panel has no width to lay out in; skipping');
+      this.skip();
+    }
+    const seen = new Set([layout(first)]);
+
+    // Resize the panel across the threshold, without a new run: more editor groups narrow a wide panel, and
+    // closing the editor beside a narrow one leaves it the whole window. The page reports again once it has settled.
+    const crossed = async (): Promise<Extract<PanelReport, { type: 'trace' }>> => {
+      let resized = first;
+      for (let i = 0; i < 30 && resized.width >= threshold === first.width >= threshold; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        resized = await drawn();
+      }
+      return resized;
+    };
+    let resized = first;
+    if (seen.has('beside')) {
+      for (const viewColumn of [vscode.ViewColumn.Three, vscode.ViewColumn.Four]) {
+        if (resized.width < threshold) break;
+        await vscode.window.showTextDocument(fixture('01_move_string.rs'), { viewColumn, preserveFocus: true });
+        await vscode.commands.executeCommand('workbench.action.evenEditorWidths');
+        resized = await crossed();
+      }
+    } else {
+      const editors = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => !(t.input instanceof vscode.TabInputWebview));
+      await vscode.window.tabGroups.close(editors);
+      resized = await crossed();
+    }
+    assert.deepStrictEqual([resized.renderId, resized.steps, resized.markers], [first.renderId, 4, 4], 'the same page, still drawn');
+    seen.add(layout(resized));
+    assert.deepStrictEqual([...seen].sort(), ['beside', 'under'], `both layouts, at ${first.width}px and ${resized.width}px`);
   });
 
   test('issue #83: slices that start inside their text point into the whole text, and every diagram stays drawn', async () => {

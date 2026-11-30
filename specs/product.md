@@ -100,17 +100,18 @@ Editor command -> Extension host -> cargo aquascope (child process) -> JSON -> W
 
 ## Feature index
 
-| ID  | Feature                                       | Status      |
-| --- | --------------------------------------------- | ----------- |
-| 001 | Bootstrap extension                           | implemented |
-| 002 | Toolchain bundling spike                      | implemented |
-| 003 | Run analysis on the function at the cursor    | implemented |
-| 004 | Render the visualization in a webview         | implemented |
-| 005 | Package per-platform VSIX with toolchain      | implemented |
-| 006 | Analyze from a button in the editor title bar | implemented |
-| 007 | Show the stack and heap at each step          | implemented |
-| 008 | Analyse a function with the rest of its crate | implemented |
-| 009 | Show the stack and heap of a whole crate      | implemented |
+| ID  | Feature                                         | Status      |
+| --- | ----------------------------------------------- | ----------- |
+| 001 | Bootstrap extension                             | implemented |
+| 002 | Toolchain bundling spike                        | implemented |
+| 003 | Run analysis on the function at the cursor      | implemented |
+| 004 | Render the visualization in a webview           | implemented |
+| 005 | Package per-platform VSIX with toolchain        | implemented |
+| 006 | Analyze from a button in the editor title bar   | implemented |
+| 007 | Show the stack and heap at each step            | implemented |
+| 008 | Analyse a function with the rest of its crate   | implemented |
+| 009 | Show the stack and heap of a whole crate        | implemented |
 | 010 | Show step tables for functions that leave early | implemented |
-| 011 | Say why a function has no step table | implemented |
-| 012 | Support Windows x64                          | approved    |
+| 011 | Say why a function has no step table            | implemented |
+| 012 | Support Windows x64                             | implemented |
+| 013 | Show the stack and heap beside the code         | approved    |

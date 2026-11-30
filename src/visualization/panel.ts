@@ -8,10 +8,32 @@ import { PageContent, pageResources, panelPage } from './page';
 export const VIEW_TYPE = 'aquascope.visualization';
 
 /** What the page reports once it has drawn (R10); posted by `media/panel.js`. */
+/** An element's edges in the panel, in CSS pixels from the panel's top left corner. */
+export interface PanelBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 export type PanelReport =
   | { type: 'rendered'; renderId: number; code: string; stepWidgets: number; boundaryMarkers: number; theme: 'light' | 'dark'; problems: string[] }
   /** A trace: memory diagrams drawn, step markers in the code, failed markers, and the notes shown (feature 007). */
-  | { type: 'trace'; renderId: number; code: string; steps: number; markers: number; failed: number; notes: string[]; theme: 'light' | 'dark'; problems: string[] }
+  | {
+      type: 'trace';
+      renderId: number;
+      code: string;
+      steps: number;
+      markers: number;
+      failed: number;
+      notes: string[];
+      /** The panel's width, and where the code and the diagrams are in it (feature 013); sent again when the panel is resized. */
+      width: number;
+      codeBox?: PanelBox;
+      diagramsBox?: PanelBox;
+      theme: 'light' | 'dark';
+      problems: string[];
+    }
   | { type: 'message'; renderId: number; text: string; theme: 'light' | 'dark'; problems: string[] };
 
 /**

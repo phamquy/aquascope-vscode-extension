@@ -45,7 +45,21 @@
     });
     // The embed draws the arrows of pointers once the diagrams are on the page, and an error there removes
     // every diagram (issue #83), so the report waits for the arrows and counts the diagrams again.
-    reportWhenDrawn(counts, (now) => now.steps === steps && now.markers === steps, () => ({ type: 'trace', notes }), 300);
+    // Feature 013: where the code and the diagrams are in the panel, and how wide the panel is, so that a
+    // test can tell the diagrams beside the code from the diagrams under it.
+    const box = (selector) => {
+      const element = [...embed.children].find((child) => child.querySelector(selector));
+      const { left, top, right, bottom } = element?.getBoundingClientRect() ?? {};
+      return element ? { left, top, right, bottom } : undefined;
+    };
+    const fields = () => ({ type: 'trace', notes, width: window.innerWidth, codeBox: box('.cm-editor'), diagramsBox: box('.interpreter') });
+    const report = reportWhenDrawn(counts, (now) => now.steps === steps && now.markers === steps, fields, 300);
+    // The layout follows the panel's width, so a resized panel reports again once it has settled.
+    let resized;
+    window.addEventListener('resize', () => {
+      clearTimeout(resized);
+      resized = setTimeout(report.again, 300);
+    });
     return;
   }
 
@@ -80,17 +94,20 @@
       if (settleMs === 0) send();
       else settling ??= setTimeout(send, settleMs);
     });
+    const post = () => vscode.postMessage({ ...fields(), renderId, code, ...counts(), theme: theme(), problems });
     const send = () => {
       if (sent) return;
       sent = true;
       observer.disconnect();
       clearTimeout(fallback);
       clearTimeout(settling);
-      vscode.postMessage({ ...fields(), renderId, code, ...counts(), theme: theme(), problems });
+      post();
     };
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener('load', () => {
       fallback = setTimeout(send, 3000);
     });
+    // `again` repeats the report with the page as it is then, once the first has been sent.
+    return { again: () => sent && post() };
   }
 })();
