@@ -174,4 +174,24 @@ suite('feature 007 acceptance criteria, end to end', function () {
     const report = await drawn();
     assert.deepStrictEqual([report.steps, report.markers], [trace.steps.length, trace.steps.length]);
   });
+
+  test('issue #92: a program with a slice of a constant array runs to its end and every step is drawn', async () => {
+    await open('l4_array_slice.rs');
+    const { trace } = traced(await run());
+    assert.deepStrictEqual(trace.result, { type: 'Success' });
+    const lines = readFileSync(fixture('l4_array_slice.rs').fsPath, 'utf8').split('\n');
+    const lastPrintln = lines.findIndex((l) => l.includes('Bob says'));
+    assert.ok(trace.steps.some((s) => s.stack.frames[0].location.start.line === lastPrintln), 'a step at the last println!');
+    // `chars_to_trim` points at both elements of the array, which is drawn with the heap as a string literal is.
+    const withSlice = trace.steps.find((s) => s.stack.frames[0].locals.some((l) => l.name === 'chars_to_trim'));
+    const slice = withSlice?.stack.frames[0].locals.find((l) => l.name === 'chars_to_trim')?.value;
+    assert.ok(slice?.type === 'Pointer' && slice.value.path.segment.type === 'Heap', JSON.stringify(slice));
+    assert.deepStrictEqual(slice.value.path.parts, [{ type: 'Subslice', value: [0, 1] }]);
+    assert.deepStrictEqual(withSlice?.heap.locations[slice.value.path.segment.value.index], {
+      type: 'Array',
+      value: { type: 'All', value: [{ type: 'Char', value: 32 }, { type: 'Char', value: 44 }] },
+    });
+    const report = await drawn();
+    assert.deepStrictEqual([report.steps, report.markers], [trace.steps.length, trace.steps.length]);
+  });
 });
