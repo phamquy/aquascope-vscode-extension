@@ -67,3 +67,33 @@ html.coal {
 .aquascope .perm-step-widget .step-widget-spacer {
   max-width: none;
 }
+
+/*
+ * The stack and heap view with the code beside the diagrams (feature 013). The embed's root holds the code
+ * and then the diagrams; in a panel at least this wide it becomes a row, the code at its natural width up to
+ * half the panel (D3) and the diagrams in the rest. The code is pinned to the top of the panel, which still
+ * scrolls through the diagrams as a whole, so the embed keeps its pointer arrows in place as before; code
+ * taller than the panel scrolls on its own (D4). A narrower panel gets none of this, and is drawn with the
+ * diagrams under the code (D1).
+ */
+@media (min-width: 700px) {
+  body[data-kind='trace'] .aquascope {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  body[data-kind='trace'] .aquascope > div:has(.cm-editor) {
+    position: sticky;
+    top: 0;
+    flex: 0 1 auto;
+    max-width: 50%;
+    max-height: 100vh;
+    overflow: auto;
+  }
+
+  /* A diagram wider than its room scrolls sideways inside it, not the page (R4). */
+  body[data-kind='trace'] .aquascope > div:has(.interpreter) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
