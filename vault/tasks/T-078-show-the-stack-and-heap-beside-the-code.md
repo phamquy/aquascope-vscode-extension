@@ -1,7 +1,7 @@
 ---
 id: T-078
 title: "Show the stack and heap beside the code"
-status: review
+status: done
 priority: medium
 feature: "013-stack-heap-beside-code"
 created: 2026-11-30
