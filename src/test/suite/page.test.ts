@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { selectAtCursor } from '../../analysis/select';
 import { embedInput, EmbedInput } from '../../visualization/embedInput';
+import type { PanelHighlight } from '../../visualization/panel';
 import { contentSecurityPolicy, EMBED_CONFIG, PageContent, pageResources, panelPage, PageResources, TRACE_CONFIG } from '../../visualization/page';
 import { traceInput } from '../../visualization/traceInput';
 import { capturedTrace, fixtureData, fixtureText } from './harness';
@@ -30,13 +31,14 @@ function dataAttr(html: string, name: string): string | undefined {
 }
 
 interface Report {
-  type: 'rendered' | 'message';
+  type: 'rendered' | 'trace' | 'message';
   renderId: number;
   theme: 'light' | 'dark';
   code?: string;
   text?: string;
   stepWidgets?: number;
   boundaryMarkers?: number;
+  highlight?: PanelHighlight;
   problems: string[];
 }
 
@@ -184,6 +186,60 @@ suite('panel page in a real webview (004 Q1, R10)', function () {
   test('shows a message', async () => {
     const report = await render({ kind: 'message', text: 'There is no function at the cursor.' });
     assert.deepStrictEqual(report, { type: 'message', renderId: 7, text: 'There is no function at the cursor.', theme: vscodeTheme(), problems: [] });
+  });
+
+  /** The palettes of media/panel.css for a theme, as the page computes them (feature 015, D1). */
+  const PALETTES = {
+    dark: { comment: 'rgb(106, 153, 85)', keyword: 'rgb(86, 156, 214)', string: 'rgb(206, 145, 120)', number: 'rgb(181, 206, 168)', type: 'rgb(78, 201, 176)', title: 'rgb(220, 220, 170)' },
+    light: { comment: 'rgb(0, 128, 0)', keyword: 'rgb(0, 0, 255)', string: 'rgb(163, 21, 21)', number: 'rgb(9, 134, 88)', type: 'rgb(38, 127, 153)', title: 'rgb(121, 94, 38)' },
+  };
+
+  /** Checks that every marked kind of token in `highlight` has its palette colour, and operators the text colour. */
+  function assertPalette(highlight: PanelHighlight | undefined, theme: 'light' | 'dark', kinds: (keyof typeof PALETTES.dark)[]): PanelHighlight {
+    assert.ok(highlight, 'the report says how the code is highlighted');
+    for (const kind of kinds) {
+      assert.ok(highlight.tokens[kind]?.count > 0, `the code has ${kind} tokens: ${JSON.stringify(highlight.tokens)}`);
+      assert.strictEqual(highlight.tokens[kind].color, PALETTES[theme][kind], `${kind} in a ${theme} theme`);
+      assert.notStrictEqual(highlight.tokens[kind].color, highlight.plain, `${kind} differs from plain text`);
+    }
+    if (highlight.tokens.operator) assert.strictEqual(highlight.tokens.operator.color, highlight.plain, 'operators keep the text colour');
+    return highlight;
+  }
+
+  test('feature 015 AC1, AC4: the permissions view colours keywords, strings, numbers, types and function names, and leaves the rest plain', async () => {
+    // main of the fixture: `let mut r = Rect { width: 3, height: 4 }; r.grow(1); println!("{}", r.area());`
+    const report = await render({ kind: 'analysis', input: inputAt('05_method_mut_borrow', 18, 4) });
+    assert.deepStrictEqual(report.problems, []);
+    const { tokens } = assertPalette(report.highlight, vscodeTheme(), ['keyword', 'string', 'number', 'type', 'title']);
+    assert.deepStrictEqual(tokens.keyword.texts, ['fn', 'let', 'mut']);
+    assert.deepStrictEqual(tokens.title.texts, ['main'], 'a function name where it is defined');
+    // The embed marks neither variables, nor calls, nor macros, so they have no colour of their own.
+    const marked = Object.values(tokens).flatMap((t) => t.texts);
+    for (const plain of ['r', 'grow', 'area', 'println']) assert.ok(!marked.includes(plain), `${plain} is not marked`);
+  });
+
+  test('feature 015 AC2: the stack and heap view colours its code in the same way', async () => {
+    const report = await render({ kind: 'trace', input: traceInput(capturedTrace('01_move_string'), fixtureText('01_move_string.rs')) });
+    assert.strictEqual(report.type, 'trace');
+    assert.deepStrictEqual(report.problems, []);
+    const { tokens } = assertPalette(report.highlight, vscodeTheme(), ['comment', 'keyword', 'string', 'title']);
+    assert.deepStrictEqual(tokens.string.texts, ['"hello"', '"{s2}, world!"']);
+  });
+
+  test('feature 015 AC3: the colours are the dark palette in a dark theme and the light palette in a light one', async () => {
+    const original = vscode.workspace.getConfiguration('workbench').inspect<string>('colorTheme')?.globalValue;
+    try {
+      const keywords: string[] = [];
+      for (const [name, expected] of [['Default Light Modern', 'light'], ['Default Dark Modern', 'dark']] as const) {
+        await useColorTheme(name);
+        assert.strictEqual(vscodeTheme(), expected, `VS Code did not switch to ${name}`);
+        const report = await render({ kind: 'analysis', input: inputAt('05_method_mut_borrow', 18, 4) });
+        keywords.push(assertPalette(report.highlight, expected, ['keyword', 'string', 'number', 'type', 'title']).tokens.keyword.color);
+      }
+      assert.notStrictEqual(keywords[0], keywords[1], 'the keyword colour differs between the themes');
+    } finally {
+      await useColorTheme(original);
+    }
   });
 
   test("follows VS Code's light and dark themes", async () => {
