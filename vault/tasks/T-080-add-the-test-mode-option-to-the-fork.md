@@ -1,7 +1,7 @@
 ---
 id: T-080
 title: "Add the test-mode option to the fork"
-status: review
+status: done
 priority: medium
 feature: "014-test-module-analysis"
 created: 2026-12-01
@@ -23,7 +23,7 @@ Plan: [[specs/features/014-test-module-analysis/plan.md]]
 
 ## Notes
 
-- Fork: branch `test-mode`, one commit `abd796b` on `vscode-v0.4.0`, tag `v0.4.0-vscode.16`, pull request [phamquy/aquascope#7](https://github.com/phamquy/aquascope/pull/7). The pull request is open, not merged: until it is, the pinned commit is one ahead of the tip of `vscode-v0.4.0`.
+- Fork: branch `test-mode`, one commit `abd796b` on `vscode-v0.4.0`, tag `v0.4.0-vscode.16`, pull request [phamquy/aquascope#7](https://github.com/phamquy/aquascope/pull/7). The pull request is merged with its commit kept, so the pinned commit is the tip of `vscode-v0.4.0`.
 - Change: the `permissions` subcommand has `--test-mode`, and `modify_cargo` adds `--profile test` to cargo's command when it is set. The flag is on the subcommand, so `interpreter --test-mode` is refused (D5). Nothing else in the fork changed.
 - Fork tests: `plugin.rs` checks the arguments with and without the flag, for `interpreter` and `preload`, and that the interpreter refuses it. `tests/analysis.rs` compiles one source as a library and with `--test` and gets 1 and 3 bodies, each with steps (AC9). `cargo fmt --check`, clippy with `-D warnings` and `cargo test -p aquascope -p aquascope_front` pass, with no snapshot changed.
 - With the rebuilt bundle, by hand: the `targets` library returns 1 body, 3 with `--test-mode`, and 1 again in the same build folder; T-079's `bin-tests` returns 2 and 3; a single-file crate with no `--crate-of` returns 1 and 3. This is what T-079's probe got through its `cargo` wrapper, now from the flag itself.
