@@ -1,7 +1,7 @@
 ---
 id: T-057
 title: "Give the interpreted program its environment"
-status: review
+status: done
 priority: medium
 feature: "009-whole-crate-stack-heap"
 created: 2026-11-10

@@ -6,7 +6,6 @@ priority: medium
 feature: "013-stack-heap-beside-code"
 created: 2026-11-30
 ---
-
 # T-078 Show the stack and heap beside the code
 
 Spec: [[specs/features/013-stack-heap-beside-code/spec.md]]
@@ -14,12 +13,12 @@ Plan: [[specs/features/013-stack-heap-beside-code/plan.md]]
 
 ## Done when
 
-- [x] At or above the measured panel width, the stack and heap view draws the code on the left, at its natural width up to half the panel, and the diagrams on its right; the code stays pinned while the panel scrolls, and code taller than the panel scrolls on its own (R1, R2, D3, D4)
-- [x] Below that width the view is drawn as before, the diagrams under the code, and resizing the panel switches between the two without a new run; the width is recorded in the spec's D1 (R5, D1)
-- [x] The trace report carries the panel's width and the boxes of the code and the diagrams, and end-to-end tests cover AC1, AC4 where the width can be driven from a test, AC5 and AC6
-- [ ] Checked by hand in Dark Modern and Light Modern and recorded here: the code's first line stays visible at the last diagram of a long run (AC2), the pointer arrows start and end in the right places after scrolling (AC3), and whatever of AC4 the tests could not reach
-- [x] The permissions view's page is unchanged (AC7) and the README's stack and heap section matches the layout (R8)
-- [x] `npm run typecheck && npm run lint && npm test` pass (AC8)
+- [X] At or above the measured panel width, the stack and heap view draws the code on the left, at its natural width up to half the panel, and the diagrams on its right; the code stays pinned while the panel scrolls, and code taller than the panel scrolls on its own (R1, R2, D3, D4)
+- [X] Below that width the view is drawn as before, the diagrams under the code, and resizing the panel switches between the two without a new run; the width is recorded in the spec's D1 (R5, D1)
+- [X] The trace report carries the panel's width and the boxes of the code and the diagrams, and end-to-end tests cover AC1, AC4 where the width can be driven from a test, AC5 and AC6
+- [X] Checked by hand in Dark Modern and Light Modern and recorded here: the code's first line stays visible at the last diagram of a long run (AC2), the pointer arrows start and end in the right places after scrolling (AC3), and whatever of AC4 the tests could not reach
+- [X] The permissions view's page is unchanged (AC7) and the README's stack and heap section matches the layout (R8)
+- [X] `npm run typecheck && npm run lint && npm test` pass (AC8)
 
 ## Notes
 
