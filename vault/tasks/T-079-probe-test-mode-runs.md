@@ -1,7 +1,7 @@
 ---
 id: T-079
 title: "Probe test-mode runs"
-status: review
+status: done
 priority: medium
 feature: "014-test-module-analysis"
 created: 2026-12-01
