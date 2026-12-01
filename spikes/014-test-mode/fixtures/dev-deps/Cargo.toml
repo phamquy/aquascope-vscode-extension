@@ -1,0 +1,10 @@
+[package]
+name = "dev-deps"
+version = "0.1.0"
+edition = "2024"
+
+# From the user's cargo cache, as spike 008's serde fixture: common test-only dependencies, one of them
+# an async runtime whose attribute macro rewrites the test it is put on.
+[dev-dependencies]
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }

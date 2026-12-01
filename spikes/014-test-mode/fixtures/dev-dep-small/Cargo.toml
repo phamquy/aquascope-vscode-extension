@@ -1,0 +1,8 @@
+[package]
+name = "dev-dep-small"
+version = "0.1.0"
+edition = "2024"
+
+# The probe runs this with a cargo home whose index knows itoa and whose downloads lack it.
+[dev-dependencies]
+itoa = "1"
