@@ -16,8 +16,27 @@ export interface PanelBox {
   bottom: number;
 }
 
+/**
+ * What the page shows of the code's syntax highlighting (feature 015): the colour of unmarked text, and for
+ * each of the embed's token classes that occurs, without its `hljs-` prefix, how many tokens in view carry
+ * it, their distinct texts and the colour of the first. Colours are computed ones, as `rgb(r, g, b)`.
+ */
+export interface PanelHighlight {
+  plain: string;
+  tokens: Record<string, { count: number; color: string; texts: string[] }>;
+}
+
 export type PanelReport =
-  | { type: 'rendered'; renderId: number; code: string; stepWidgets: number; boundaryMarkers: number; theme: 'light' | 'dark'; problems: string[] }
+  | {
+      type: 'rendered';
+      renderId: number;
+      code: string;
+      stepWidgets: number;
+      boundaryMarkers: number;
+      highlight?: PanelHighlight;
+      theme: 'light' | 'dark';
+      problems: string[];
+    }
   /** A trace: memory diagrams drawn, step markers in the code, failed markers, and the notes shown (feature 007). */
   | {
       type: 'trace';
@@ -31,6 +50,7 @@ export type PanelReport =
       width: number;
       codeBox?: PanelBox;
       diagramsBox?: PanelBox;
+      highlight?: PanelHighlight;
       theme: 'light' | 'dark';
       problems: string[];
     }

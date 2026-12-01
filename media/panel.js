@@ -81,6 +81,22 @@
     () => ({ type: 'rendered' }),
   );
 
+  // Feature 015: the embed marks the tokens of the code with highlight.js class names and leaves their
+  // colours to the page, which media/panel.css gives them. This is what a test can see of that: the colour
+  // of unmarked text, and for each class that occurs how many tokens in view carry it, their distinct
+  // texts and the colour of the first.
+  function highlight() {
+    const content = document.querySelector('.cm-editor .cm-content');
+    if (!content) return undefined;
+    const tokens = {};
+    for (const name of ['comment', 'type', 'literal', 'string', 'number', 'regexp', 'keyword', 'variable.language', 'operator', 'title']) {
+      const marked = [...content.querySelectorAll('.' + CSS.escape(`hljs-${name}`))];
+      if (marked.length === 0) continue;
+      tokens[name] = { count: marked.length, color: getComputedStyle(marked[0]).color, texts: [...new Set(marked.map((m) => m.textContent))] };
+    }
+    return { plain: getComputedStyle(content).color, tokens };
+  }
+
   // The embed draws on load, and React fills in the widgets shortly after, so report as soon as the page
   // holds what it should. Timers are throttled to about one a second while the window is in the
   // background, so the timer only bounds a page that never matches, and then reports what it has. With
@@ -94,7 +110,7 @@
       if (settleMs === 0) send();
       else settling ??= setTimeout(send, settleMs);
     });
-    const post = () => vscode.postMessage({ ...fields(), renderId, code, ...counts(), theme: theme(), problems });
+    const post = () => vscode.postMessage({ ...fields(), renderId, code, ...counts(), highlight: highlight(), theme: theme(), problems });
     const send = () => {
       if (sent) return;
       sent = true;
