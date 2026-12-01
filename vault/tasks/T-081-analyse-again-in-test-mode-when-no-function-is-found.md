@@ -1,7 +1,7 @@
 ---
 id: T-081
 title: "Analyse again in test mode when no function is found"
-status: review
+status: done
 priority: medium
 feature: "014-test-module-analysis"
 created: 2026-12-01
