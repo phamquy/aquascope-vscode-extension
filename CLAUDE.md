@@ -15,8 +15,9 @@ A VS Code extension, built spec-first with AI assistance. Everything needed to w
 
 - Between releases, the version in `package.json` is the next patch version with a build number after a dash: after release x.y.z, builds are x.y.(z+1)-1, x.y.(z+1)-2, and so on, so that every build sorts after the release before it and before the next one. For example, after 1.1.3 come 1.1.4-1 and 1.1.4-2.
 - Every pull request merged into `main` bumps the build number and nothing else, for example 1.1.4-2 to 1.1.4-3: once the user approves, run `npm version <x.y.z-n> --no-git-tag-version` on the branch, which updates `package.json` and `package-lock.json`, so the squash merge carries it. The first merge after a release starts the next patch at build 1.
-- A build version is never released: push no `v<version>` tag for it. A pushed tag starts `.github/workflows/publish.yml`, which publishes to the Marketplace, and the Marketplace refuses versions with a dash anyway.
-- Any change to the first three numbers is a release, made only when the user says to: set the version to the one they name without a build number (the next patch, such as 1.1.4, or a new minor or major), merge it to `main`, then push the `v<version>` tag. DEVELOPMENT.md describes the release workflow.
+- `main` is the development branch and `release` the released one. A push to `release` starts `.github/workflows/publish.yml`, which tags the commit `v<version>` and publishes to the Marketplace. Never push to `release`, and never push a `v<version>` tag: the user merges `main` into `release` to release, and the workflow makes the tag.
+- A build version is never released: the workflow stops on a version with a dash, and the Marketplace refuses one anyway.
+- Any change to the first three numbers is a release, made only when the user says to: set the version to the one they name without a build number (the next patch, such as 1.1.4, or a new minor or major) and merge it to `main`. The user then merges `main` into `release`, which releases it. DEVELOPMENT.md describes the release workflow.
 
 ## Task tracking
 
