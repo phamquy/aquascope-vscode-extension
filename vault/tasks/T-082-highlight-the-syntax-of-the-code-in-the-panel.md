@@ -1,7 +1,7 @@
 ---
 id: T-082
 title: "Highlight the syntax of the code in the panel"
-status: review
+status: done
 priority: medium
 feature: "015-syntax-highlighting"
 created: 2026-12-01
