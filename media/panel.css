@@ -52,6 +52,63 @@ html.coal {
 }
 
 /*
+ * Syntax colours for the code (feature 015). The embed parses the code as Rust and marks its tokens with
+ * highlight.js class names, leaving the colours to the page, which in the Rust Book is mdBook's. These are
+ * the colours VS Code's default themes give the same kinds of token, Dark+ under `coal` and Light+ under
+ * `light`, the classes media/panel.js sets from VS Code's theme; they do not follow a custom theme, whose
+ * syntax colours a webview is not given (D1). Every keyword has one colour, since the embed marks them
+ * alike (D4). Operators, and the tokens the embed does not mark, such as variables, calls and macros, keep
+ * the text colour.
+ */
+html.coal .aquascope .cm-editor .hljs-comment {
+  color: #6a9955;
+}
+html.coal .aquascope .cm-editor .hljs-keyword,
+html.coal .aquascope .cm-editor .hljs-literal,
+html.coal .aquascope .cm-editor .hljs-variable\.language {
+  color: #569cd6;
+}
+html.coal .aquascope .cm-editor .hljs-string {
+  color: #ce9178;
+}
+html.coal .aquascope .cm-editor .hljs-number {
+  color: #b5cea8;
+}
+html.coal .aquascope .cm-editor .hljs-type {
+  color: #4ec9b0;
+}
+html.coal .aquascope .cm-editor .hljs-title {
+  color: #dcdcaa;
+}
+html.coal .aquascope .cm-editor .hljs-regexp {
+  color: #d16969;
+}
+
+html.light .aquascope .cm-editor .hljs-comment {
+  color: #008000;
+}
+html.light .aquascope .cm-editor .hljs-keyword,
+html.light .aquascope .cm-editor .hljs-literal,
+html.light .aquascope .cm-editor .hljs-variable\.language {
+  color: #0000ff;
+}
+html.light .aquascope .cm-editor .hljs-string {
+  color: #a31515;
+}
+html.light .aquascope .cm-editor .hljs-number {
+  color: #098658;
+}
+html.light .aquascope .cm-editor .hljs-type {
+  color: #267f99;
+}
+html.light .aquascope .cm-editor .hljs-title {
+  color: #795e26;
+}
+html.light .aquascope .cm-editor .hljs-regexp {
+  color: #811f3f;
+}
+
+/*
  * Keep the embed's wide layout at every width (spec D6). Below 800 px its stylesheet moves each step
  * table onto its own line, which a panel beside the editor nearly always is; there the arrow lands at
  * the start of the next line and the table covers it. These rules restore the wide values, so each
