@@ -2,16 +2,9 @@
 
 See how Rust's ownership and borrowing work in your own code. This extension runs [Aquascope](https://github.com/cognitive-engineering-lab/aquascope) on the Rust file you are editing and draws its diagrams in a panel beside the editor, the same diagrams the [Rust Book&#39;s experiment edition](https://rust-book.cs.brown.edu) uses to teach ownership. It has two views: **permissions**, which shows what each variable may do at each line, and **stack and heap**, which runs your program and shows its memory step by step.
 
-A short demo of the extension in use:
+A short demo of the extension in use (click to watch on YouTube):
 
-<!-- markdownlint-disable-next-line MD034 -- GitHub only turns a bare attachment link into a video player -->
-
-https://github.com/user-attachments/assets/b074c7ec-d93a-4ff4-a5d1-5d141dd60e49
-
-<video width="640" height="360" controls>
-<source src="https://github.com/user-attachments/assets/b074c7ec-d93a-4ff4-a5d1-5d141dd60e49" type="video/mp4">
-Your browser does not support the video tag
-</video>
+[![Watch the demo of Aquascope for VS Code on YouTube](https://img.youtube.com/vi/B91G50ch8h8/maxresdefault.jpg)](https://www.youtube.com/watch?v=B91G50ch8h8)
 
 ## Requirements
 
