@@ -41,7 +41,7 @@ A file that belongs to a Cargo package is analysed with the rest of its crate: i
 
 To analyse a crate, the extension keeps a copy of the project, with your unsaved editors written over it, in its own storage, and builds the copy there, so it never writes to your project folder. The first run on a project also builds the crate's dependencies, which takes a few seconds for a crate using `serde` and longer for bigger ones; later runs reuse them and take about a second. The copies and their build output stay in the extension's storage, which can grow to hundreds of megabytes for a project with many dependencies.
 
-Integration tests, examples and benches are analysed with their own targets. A `build.rs`, and functions in `#[cfg(test)]` modules, cannot be analysed. When a crate cannot be analysed, the message says why and offers **Analyze This File Alone**.
+Integration tests, examples and benches are analysed with their own targets. Functions inside a `#[cfg(test)]` module, such as the unit tests at the bottom of a file, are analysed too, in a package or in a file on its own: when the extension finds no function at the cursor, it analyses the crate once more with its test code. The first time on a project, that second pass also builds the crate's dev-dependencies. A test made only of `assert!` calls, or one under an attribute macro such as `#[tokio::test]`, is found but has nothing to draw, because Aquascope shows nothing for code that comes from a macro. A `build.rs` cannot be analysed. When a crate cannot be analysed, the message says why and offers **Analyze This File Alone**.
 
 ## Seeing the stack and heap
 

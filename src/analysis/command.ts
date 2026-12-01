@@ -107,7 +107,7 @@ export async function analyzeAtCursor(
       .map((d) => ({ file: d.uri.fsPath, text: d === document ? source : d.getText() })),
   };
   const result = await runExclusive('Aquascope: analysing the function at the cursor', (token, report) =>
-    options.alone ? analyzeFile(job, token) : analyze(job, token, report),
+    options.alone ? analyzeFile(job, token, report) : analyze(job, token, report),
   );
   return report(result, panel, job.source, document.uri);
 }
@@ -267,7 +267,7 @@ async function analyze(job: Job, token: vscode.CancellationToken, report: Report
           break; // in no package: analysed alone (D8)
       }
     }
-    return await analyzeFile(job, token);
+    return await analyzeFile(job, token, report);
   } catch (err) {
     channel.appendLine(`  unexpected error: ${(err as Error).stack ?? String(err)}`);
     return error('toolFailed', `The analysis failed unexpectedly (${(err as Error).message}). The details are in the Aquascope output.`);
@@ -312,28 +312,55 @@ async function analyzeCrate(job: Job, crate: CrateInProject, token: vscode.Cance
   }
 
   report('analysing');
-  const analysis = await tool(['aquascope', '--crate-of', path.join(workspace, crate.relativePath), 'permissions'], timeoutMs);
-  if (!succeeded(analysis)) {
-    const failure = analysis.kind === 'exited' ? crateBuildFailure(analysis.stderr) : undefined;
-    return failed(failure ?? runFailure(analysis, 'Aquascope', job.timeoutSeconds));
-  }
-  const selection = selectAtCursor(analysis.stdout, job.source, job.cursor, crate.relativePath);
-  if (selection.kind === 'none') {
-    // A workspace proc macro that could not be linked fails the functions using it, or the whole crate when
-    // the crate imports it with `use`, with exit code 0 either way and the linker's error in stderr (R7).
-    const linker = crateBuildFailure(analysis.stderr);
-    if (linker) return failed(linker);
-  }
-  if (selection.kind === 'none' && selection.buildErrors.length > 0) {
-    // Compile errors, which Aquascope silences, so cargo is asked for them (R8, as 003's D6).
-    const check = await tool(['check', '--message-format=json', '-p', crate.packageName, ...targetFlags(crate)], timeoutMs);
-    if (check.kind !== 'exited') return failed(runFailure(check, 'cargo check', job.timeoutSeconds));
-    const errors = parseCompilerErrors(check.stdout);
-    channel.appendLine(`  compiler errors (${errors.length}):`);
-    for (const e of errors) channel.appendLine(e.rendered.trimEnd());
-    return failed(crateCompileErrors(errors));
-  }
-  return fromSelection(selection, analysis.stdout);
+  const file = path.join(workspace, crate.relativePath);
+  return withTestMode(report, async (mode) => {
+    const analysis = await tool(['aquascope', '--crate-of', file, 'permissions', ...MODE_FLAGS[mode].aquascope], timeoutMs);
+    if (!succeeded(analysis)) {
+      const failure = analysis.kind === 'exited' ? crateBuildFailure(analysis.stderr) : undefined;
+      return failed(failure ?? runFailure(analysis, 'Aquascope', job.timeoutSeconds));
+    }
+    const selection = selectAtCursor(analysis.stdout, job.source, job.cursor, crate.relativePath);
+    if (selection.kind === 'none') {
+      // A workspace proc macro that could not be linked fails the functions using it, or the whole crate when
+      // the crate imports it with `use`, with exit code 0 either way and the linker's error in stderr (R7).
+      const linker = crateBuildFailure(analysis.stderr);
+      if (linker) return failed(linker);
+    }
+    if (selection.kind === 'none' && selection.buildErrors.length > 0) {
+      // Compile errors, which Aquascope silences, so cargo is asked for them (R8, as 003's D6).
+      const check = await tool(['check', '--message-format=json', '-p', crate.packageName, ...targetFlags(crate), ...MODE_FLAGS[mode].cargo], timeoutMs);
+      if (check.kind !== 'exited') return failed(runFailure(check, 'cargo check', job.timeoutSeconds));
+      const errors = parseCompilerErrors(check.stdout);
+      channel.appendLine(`  compiler errors (${errors.length}):`);
+      for (const e of errors) channel.appendLine(e.rendered.trimEnd());
+      return failed(crateCompileErrors(errors));
+    }
+    return fromSelection(selection, analysis.stdout);
+  });
+}
+
+/** How a crate is checked: as a normal build, or in test mode, which adds the code under `#[cfg(test)]` (feature 014). */
+type Mode = 'usual' | 'test';
+
+/** What each mode adds to Aquascope's `permissions` command and to the `cargo check` that explains its build errors. */
+const MODE_FLAGS: Record<Mode, { aquascope: string[]; cargo: string[] }> = {
+  usual: { aquascope: [], cargo: [] },
+  test: { aquascope: ['--test-mode'], cargo: ['--profile', 'test'] },
+};
+
+/**
+ * Runs `pass` as a normal build checks the crate and, only when that finds no function at the cursor, once
+ * more in test mode (feature 014, D1, D2). A normal check leaves out the code under `#[cfg(test)]`, so a
+ * function in a unit test module is found by the second run alone. The usual run stays first because test
+ * mode also builds the dev-dependencies and leaves out code under `#[cfg(not(test))]`. Every other outcome
+ * of the usual run is final: a crate that does not build normally does not build in test mode either.
+ */
+async function withTestMode(report: ReportProgress, pass: (mode: Mode) => Promise<AnalyzeResult>): Promise<AnalyzeResult> {
+  const usual = await pass('usual');
+  if (!(usual.kind === 'error' && usual.code === 'noFunction')) return usual;
+  outputChannel().appendLine('  no function at the cursor; analysing again in test mode, with the code under #[cfg(test)]');
+  report('analysing the test code');
+  return pass('test');
 }
 
 /** cargo's flags selecting the crate's target, as `--crate-of` selected it. */
@@ -353,27 +380,29 @@ function offerFileAlone(result: AnalyzeResult): AnalyzeResult {
 }
 
 /** Analyses the file at the cursor alone, in a temporary single-file crate (feature 003). */
-async function analyzeFile(job: Job, token: vscode.CancellationToken): Promise<AnalyzeResult> {
+async function analyzeFile(job: Job, token: vscode.CancellationToken, report: ReportProgress): Promise<AnalyzeResult> {
   const channel = outputChannel();
   const dir = writeCrate(job.storage, job.source, detectEdition(job.file));
   const environment = runEnvironment(job.root, dir);
   const tool = (args: string[]) =>
     run({ program: job.cargo, args, cwd: dir, environment, timeoutMs: job.timeoutSeconds * 1000, token, log: (l) => channel.appendLine(l) });
 
-  const analysis = await tool(['aquascope', 'permissions']);
-  if (!succeeded(analysis)) return failed(runFailure(analysis, 'Aquascope', job.timeoutSeconds));
+  return withTestMode(report, async (mode) => {
+    const analysis = await tool(['aquascope', 'permissions', ...MODE_FLAGS[mode].aquascope]);
+    if (!succeeded(analysis)) return failed(runFailure(analysis, 'Aquascope', job.timeoutSeconds));
 
-  const selection = selectAtCursor(analysis.stdout, job.source, job.cursor);
-  if (selection.kind === 'none' && selection.buildErrors.length > 0) {
-    // Aquascope silences the compiler, so ask cargo for the errors behind the build failure (D6).
-    const check = await tool(['check', '--message-format=json']);
-    if (check.kind !== 'exited') return failed(runFailure(check, 'cargo check', job.timeoutSeconds));
-    const errors = parseCompilerErrors(check.stdout);
-    channel.appendLine(`  compiler errors (${errors.length}):`);
-    for (const e of errors) channel.appendLine(e.rendered.trimEnd());
-    return failed(classifyBuildErrors(selection.buildErrors, errors));
-  }
-  return fromSelection(selection, analysis.stdout);
+    const selection = selectAtCursor(analysis.stdout, job.source, job.cursor);
+    if (selection.kind === 'none' && selection.buildErrors.length > 0) {
+      // Aquascope silences the compiler, so ask cargo for the errors behind the build failure (D6).
+      const check = await tool(['check', '--message-format=json', ...MODE_FLAGS[mode].cargo]);
+      if (check.kind !== 'exited') return failed(runFailure(check, 'cargo check', job.timeoutSeconds));
+      const errors = parseCompilerErrors(check.stdout);
+      channel.appendLine(`  compiler errors (${errors.length}):`);
+      for (const e of errors) channel.appendLine(e.rendered.trimEnd());
+      return failed(classifyBuildErrors(selection.buildErrors, errors));
+    }
+    return fromSelection(selection, analysis.stdout);
+  });
 }
 
 /** The result for a selection, logged: the body at the cursor, or why there is none (R7, R10). */

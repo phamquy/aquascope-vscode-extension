@@ -115,4 +115,4 @@ Editor command -> Extension host -> cargo aquascope (child process) -> JSON -> W
 | 011 | Say why a function has no step table            | implemented |
 | 012 | Support Windows x64                             | implemented |
 | 013 | Show the stack and heap beside the code         | approved    |
-| 014 | Analyse code inside a test module               | approved    |
+| 014 | Analyse code inside a test module               | implemented |

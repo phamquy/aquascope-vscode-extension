@@ -1,7 +1,7 @@
 ---
 id: 014-test-module-analysis
 title: Analyse code inside a test module
-status: approved # draft | approved | implemented
+status: implemented # draft | approved | implemented
 ---
 
 # Analyse code inside a test module
@@ -55,16 +55,16 @@ Confirmed 2026-12-01 from T-079's probe (Appendix B).
 
 ## Acceptance criteria
 
-- [ ] AC1: In the `targets` fixture, with the cursor in `only_in_tests`, a helper function inside the `#[cfg(test)]` module of `src/lib.rs`, the function is drawn in the panel with its markers on its own lines.
-- [ ] AC2: In the same fixture, with the cursor in the `#[test]` function `doubles`, the command gives a result for that function and not the no-function message.
-- [ ] AC3: In a fixture binary whose `src/main.rs` has a `#[cfg(test)]` module, a `#[test]` function made of ordinary statements (a `let`, a call and a borrow) is drawn with its steps.
-- [ ] AC4: A file that belongs to no package and has a `#[cfg(test)]` module gets a result for a function in that module.
-- [ ] AC5: With the cursor in `double`, outside the test module, the result is the same as before this feature and the output channel shows one analysis run.
-- [ ] AC6: With the cursor outside every function, in a file with a test module, the user gets today's no-function message.
-- [ ] AC7: With a compile error inside the test module and the cursor in a function of that module, the message names the file and the line of the error.
-- [ ] AC8: After the runs above, the fixture's project folder is unchanged, as feature 008 AC4 checks.
-- [ ] AC9: The fork's own tests cover the new option: with it, the analysis of a library with a test module returns the module's functions; without it, it does not.
-- [ ] AC10: `npm run typecheck && npm run lint && npm test` pass.
+- [x] AC1: In the `targets` fixture, with the cursor in `only_in_tests`, a helper function inside the `#[cfg(test)]` module of `src/lib.rs`, the function is drawn in the panel with its markers on its own lines.
+- [x] AC2: In the same fixture, with the cursor in the `#[test]` function `doubles`, the command gives a result for that function and not the no-function message.
+- [x] AC3: In a fixture binary whose `src/main.rs` has a `#[cfg(test)]` module, a `#[test]` function made of ordinary statements (a `let`, a call and a borrow) is drawn with its steps.
+- [x] AC4: A file that belongs to no package and has a `#[cfg(test)]` module gets a result for a function in that module.
+- [x] AC5: With the cursor in `double`, outside the test module, the result is the same as before this feature and the output channel shows one analysis run.
+- [x] AC6: With the cursor outside every function, in a file with a test module, the user gets today's no-function message.
+- [x] AC7: With a compile error inside the test module and the cursor in a function of that module, the message names the file and the line of the error.
+- [x] AC8: After the runs above, the fixture's project folder is unchanged, as feature 008 AC4 checks.
+- [x] AC9: The fork's own tests cover the new option: with it, the analysis of a library with a test module returns the module's functions; without it, it does not.
+- [x] AC10: `npm run typecheck && npm run lint && npm test` pass.
 
 ## Out of scope
 

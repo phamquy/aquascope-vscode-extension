@@ -30,7 +30,7 @@ Alternatives considered. Analysing always in test mode, and choosing the mode fr
 - `spikes/002-toolchain-bundling/pin.env`, the submodule's commit, and `docs/adr/0004-build-aquascope-from-a-fork.md`: the new tag.
 - `src/analysis/command.ts`: the second run in both paths, the mode on the Aquascope and `cargo check` commands, and the progress and output-channel lines.
 - `src/test/fixtures/projects/`: a small package whose `src/main.rs` has a test module (AC3); `src/test/fixtures/workspace/`: a single file with a test module (AC4). The `targets` fixture already has what AC1, AC2, AC5 and AC6 need.
-- `src/test/suite/crate.test.ts` and `src/test/suite/analyze.test.ts`: the end-to-end tests.
+- `src/test/suite/testModule.test.ts` (new) and `src/test/suite/analyze.test.ts`: the end-to-end tests. The feature has a suite of its own, because `crate.test.ts` ends with feature 008's check that its runs left the fixtures unchanged.
 - `README.md`: the sentence that says functions in `#[cfg(test)]` modules cannot be analysed (R10).
 - `specs/features/014-test-module-analysis/spec.md` (Appendix B, the criteria and the status), `tasks.md`, the task notes, and `specs/product.md`'s index.
 
@@ -48,7 +48,7 @@ Alternatives considered. Analysing always in test mode, and choosing the mode fr
 ## Test strategy
 
 - Fork: a unit test in `plugin.rs` that the flag adds `--profile test` to cargo's command and that its absence adds nothing, and that the interpreter cannot be given it; a test in `tests/analysis.rs` for AC9. `cargo fmt --check`, `cargo clippy -p aquascope -p aquascope_front -- -D warnings` and `cargo test -p aquascope -p aquascope_front` pass.
-- End to end, on the development bundle, in `crate.test.ts`: the helper function and the `#[test]` function of the `targets` fixture's test module are analysed (AC1, AC2); a `#[test]` function of ordinary statements in a binary's `main.rs` is drawn with steps (AC3); `double` is analysed as before (AC5); a cursor outside every function gets the no-function message (AC6); a compile error inside the test module, made with an unsaved edit as feature 008's AC9 test does, is reported with its file and line (AC7); and the fixture folders are unchanged afterwards, which the suite's existing snapshot check covers once the new fixture is added to it (AC8).
+- End to end, on the development bundle, in `testModule.test.ts`: the helper function and the `#[test]` function of the `targets` fixture's test module are analysed (AC1, AC2); a `#[test]` function of ordinary statements in a binary's `main.rs` is drawn with steps (AC3); `double` is analysed as before (AC5); a cursor outside every function gets the no-function message (AC6); a compile error inside the test module, made with an unsaved edit as feature 008's AC9 test does, is reported with its file and line (AC7); and the fixture folders are unchanged afterwards, which the suite's existing snapshot check covers once the new fixture is added to it (AC8).
 - End to end, in `analyze.test.ts`: a single file with a test module gets a result for a function in the module (AC4), and feature 003's tests pass unchanged.
 - Whether a run was repeated is checked through the lines the run logs, not through timing: `double` logs one Aquascope run (AC5) and the test function two. If the suite cannot read those lines today, the step that decides on the second run is made a function that a unit test can call with a captured selection.
 - `npm run typecheck && npm run lint && npm test` (AC10).

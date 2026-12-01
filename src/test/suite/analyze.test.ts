@@ -227,6 +227,20 @@ suite('feature 003 acceptance criteria, end to end', function () {
     assert.ok(sum.boundaries.length > 0 && sum.steps.length > 0, 'parallel_sum_scoped: boundaries and steps');
   });
 
+  test('feature 014, AC4: functions inside a #[cfg(test)] module of a file in no package are analysed', async () => {
+    const file = 't1_test_module.rs';
+    // A normal check leaves the module out, so these are found by the second run, in test mode.
+    const helper = ok(await analyzeAt(file, bodyLine(file, 'sample'), 8), 'sample');
+    assert.strictEqual(helper.body_range.start.line, bodyLine(file, 'sample') - 1);
+    assert.ok(helper.boundaries.length > 0, 'sample: boundaries');
+    const test = ok(await analyzeAt(file, bodyLine(file, 'shouts'), 8), 'shouts');
+    assert.strictEqual(test.body_range.start.line, bodyLine(file, 'shouts') - 1);
+    assert.ok(test.boundaries.length > 0 && test.steps.length > 0, 'shouts: boundaries and steps');
+    // A function outside the module is found by the usual run, as before.
+    const shout = ok(await analyzeAt(file, bodyLine(file, 'shout'), 8), 'shout');
+    assert.strictEqual(shout.body_range.start.line, bodyLine(file, 'shout') - 1);
+  });
+
   test('AC9: the runs left the workspace folder unchanged', () => {
     assert.deepStrictEqual(snapshot(fixtureWorkspace()), workspaceBefore);
   });
