@@ -1,0 +1,5 @@
+# A binary whose root file has a unit test module, as the Rust Book lays tests out (feature 014, AC3).
+[package]
+name = "test-modules"
+version = "0.1.0"
+edition = "2024"
