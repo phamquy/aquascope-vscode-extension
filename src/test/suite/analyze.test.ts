@@ -18,9 +18,17 @@ async function runAt(editor: vscode.TextEditor, line: number, character: number)
   return (await vscode.commands.executeCommand<AnalyzeResult>(COMMAND)) as AnalyzeResult;
 }
 
+/**
+ * Opens a fixture in column one, whichever group is active. In the active group it could open as a tab in the
+ * Aquascope panel's group, where the next run's panel covers it and VS Code drops its editor (issue #37).
+ */
+function open(name: string): Thenable<vscode.TextEditor> {
+  return vscode.window.showTextDocument(fixture(name), { viewColumn: vscode.ViewColumn.One });
+}
+
 /** Opens a fixture and runs the command with the cursor at (line, character). */
 async function analyzeAt(name: string, line: number, character: number): Promise<AnalyzeResult> {
-  return runAt(await vscode.window.showTextDocument(fixture(name)), line, character);
+  return runAt(await open(name), line, character);
 }
 
 /** The first line of the body of `fn <name>` in a fixture, where a cursor is inside that function. */
@@ -115,7 +123,7 @@ suite('feature 003 acceptance criteria, end to end', function () {
 
   test('AC5: analyses the unsaved text in the editor', async () => {
     const file = '01_move_string.rs';
-    const editor = await vscode.window.showTextDocument(fixture(file));
+    const editor = await open(file);
     try {
       const line = bodyLine(file, 'main');
       const saved = ok(await runAt(editor, line, 4), 'saved text').body_range;
@@ -125,6 +133,7 @@ suite('feature 003 acceptance criteria, end to end', function () {
       assert.strictEqual(edited.start.line, saved.start.line + 1, 'the range follows the inserted line');
       assert.strictEqual(edited.end.line, saved.end.line + 1);
     } finally {
+      await open(file); // the active editor again, so that the revert is of this file
       await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
     }
   });
